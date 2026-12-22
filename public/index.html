@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ECE Internship Radar</title>
+  <style>
+    :root { color-scheme: light dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; }
+    body { margin: 0; background: #0b1220; color: #e5edf8; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 36px 22px 60px; }
+    .eyebrow { color: #94a3b8; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; font-weight: 700; }
+    h1 { margin: 8px 0; font-size: clamp(28px, 4vw, 42px); }
+    .sub { color: #a9b7ca; margin: 0 0 26px; }
+    .cards { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; margin: 24px 0; }
+    .card, .panel { background: #131e30; border: 1px solid #26364d; border-radius: 16px; }
+    .card { padding: 18px; }
+    .metric { font-size: 32px; font-weight: 750; margin-top: 6px; }
+    .muted { color: #9aabc1; font-size: 13px; }
+    .panel { padding: 18px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    input, select, button { background: #0d1727; border: 1px solid #354762; color: #e5edf8; border-radius: 9px; padding: 10px 12px; font: inherit; }
+    input { flex: 1; min-width: 180px; }
+    button { cursor: pointer; background: #2456a6; border-color: #2456a6; font-weight: 650; }
+    button:disabled { opacity: .5; cursor: wait; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 760px; }
+    th, td { text-align: left; padding: 13px 10px; border-bottom: 1px solid #26364d; vertical-align: top; }
+    th { color: #9aabc1; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+    td { font-size: 14px; }
+    a { color: #8ab4ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .score { display: inline-block; min-width: 42px; text-align: center; border-radius: 99px; padding: 4px 8px; background: #163b31; color: #a7f3d0; font-weight: 700; }
+    .status { margin-top: 12px; min-height: 18px; color: #9aabc1; font-size: 13px; }
+    @media (max-width: 650px) { .cards { grid-template-columns: 1fr; } .wrap { padding: 24px 14px; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="eyebrow">Internship search · early prototype</div>
+    <h1>ECE Internship Radar</h1>
+    <p class="sub">A starter dashboard for electrical, electronics, computer, hardware, embedded, power, and controls internships.</p>
+
+    <section class="cards" aria-label="Job statistics">
+      <div class="card"><div class="muted">Indexed ECE candidates</div><div class="metric" id="total">—</div></div>
+      <div class="card"><div class="muted">Active listings</div><div class="metric" id="active">—</div></div>
+      <div class="card"><div class="muted">Strong ECE matches</div><div class="metric" id="strong">—</div></div>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <input id="query" type="search" placeholder="Search title, company, or location">
+        <select id="minScore" aria-label="Minimum ECE match">
+          <option value="0">All scores</option>
+          <option value="18" selected>ECE matches</option>
+          <option value="36">Strong matches</option>
+          <option value="48">Very strong matches</option>
+        </select>
+        <button id="refresh">Refresh listings</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Position</th><th>Company</th><th>Location</th><th>Term</th><th>ECE score</th><th>Feed date</th></tr></thead>
+          <tbody id="jobs"><tr><td colspan="6" class="muted">Loading listings…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="status" id="status" role="status"></div>
+    </section>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const formatDate = (seconds) => seconds ? new Date(seconds * 1000).toLocaleDateString() : "—";
+
+    async function loadStats() {
+      const response = await fetch("/api/stats");
+      if (!response.ok) throw new Error("Stats endpoint is not available yet.");
+      const stats = await response.json();
+      $("total").textContent = stats.total ?? 0;
+      $("active").textContent = stats.active_visible ?? 0;
+      $("strong").textContent = stats.strong_matches ?? 0;
+    }
+
+    async function loadJobs() {
+      const query = encodeURIComponent($("query").value.trim());
+      const minScore = encodeURIComponent($("minScore").value);
+      const response = await fetch(`/api/jobs?q=${query}&minScore=${minScore}&limit=250`);
+      if (!response.ok) throw new Error("Jobs endpoint is not available yet.");
+      const data = await response.json();
+      const body = $("jobs");
+      body.replaceChildren();
+
+      if (!data.jobs?.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 6;
+        td.className = "muted";
+        td.textContent = "No matching ECE listings yet. Run the first sync or lower the match threshold.";
+        tr.append(td); body.append(tr);
+        return;
+      }
+
+      for (const job of data.jobs) {
+        const tr = document.createElement("tr");
+        const title = document.createElement("td");
+        const link = document.createElement("a");
+        link.textContent = job.title;
+        try {
+          const parsedUrl = new URL(job.url);
+          if (parsedUrl.protocol === "http:" || parsedUrl.protocol === "https:") {
+            link.href = parsedUrl.href;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+          } else {
+            link.removeAttribute("href");
+          }
+        } catch {
+          link.removeAttribute("href");
+        }
+        title.append(link);
+        const company = document.createElement("td"); company.textContent = job.company;
+        const location = document.createElement("td"); location.textContent = (job.locations || []).join(", ") || "Not specified";
+        const term = document.createElement("td"); term.textContent = (job.terms || []).join(", ") || "Not specified";
+        const scoreCell = document.createElement("td");
+        const score = document.createElement("span"); score.className = "score"; score.textContent = job.score;
+        scoreCell.append(score);
+        const posted = document.createElement("td"); posted.textContent = formatDate(job.datePosted);
+        tr.append(title, company, location, term, scoreCell, posted);
+        body.append(tr);
+      }
+      $("status").textContent = `Showing ${data.jobs.length} matching listings.`;
+    }
+
+    async function refresh() {
+      $("status").textContent = "Loading…";
+      try { await Promise.all([loadStats(), loadJobs()]); }
+      catch (error) { $("status").textContent = error.message; }
+    }
+
+    $("refresh").addEventListener("click", refresh);
+    $("minScore").addEventListener("change", loadJobs);
+    let searchTimer;
+    $("query").addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(loadJobs, 250);
+    });
+    refresh();
+  </script>
+</body>
+</html>
