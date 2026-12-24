@@ -276,7 +276,12 @@ async function listJobs(request, env) {
       last_seen_at
     FROM jobs
     ${whereClause}
-    ORDER BY ece_score DESC, date_posted DESC
+   ORDER BY
+  ece_score DESC,
+  date_posted DESC,
+  company_name COLLATE NOCASE ASC,
+  external_id ASC,
+  source ASC
     LIMIT ? OFFSET ?
   `).bind(...params, limit, offset).all();
 
