@@ -1,5 +1,5 @@
 import { ECE_RULESET_VERSION, MIN_ECE_SCORE, scoreEceRole } from "./matching.js";
-
+import { handleImportRequest } from "./import.js";
 const DEFAULT_LISTINGS_URL =
   "https://raw.githubusercontent.com/vanshb03/Summer2027-Internships/dev/.github/scripts/listings.json";
 
@@ -204,28 +204,82 @@ async function syncListings(env) {
 
 async function listJobs(request, env) {
   const url = new URL(request.url);
-  const query = (url.searchParams.get("q") || "").trim().slice(0, 120);
-  const minScore = Math.max(0, Math.min(100, Number(url.searchParams.get("minScore") ?? MIN_ECE_SCORE)));
-  const includeInactive = url.searchParams.get("includeInactive") === "true";
-  const limit = Math.max(1, Math.min(250, Number(url.searchParams.get("limit") ?? 100)));
 
-  let sql = `SELECT source, external_id, company_name, title, locations_json, terms_json,
-      url, date_posted, date_updated, active, is_visible, ece_score, ece_tags_json,
-      first_seen_at, last_seen_at
-    FROM jobs WHERE is_visible = 1 AND ece_score >= ?`;
+  const query = (url.searchParams.get("q") || "").trim().slice(0, 120);
+
+  const requestedScore = Number(
+    url.searchParams.get("minScore") ?? MIN_ECE_SCORE
+  );
+  const minScore = Number.isFinite(requestedScore)
+    ? Math.max(0, Math.min(100, requestedScore))
+    : MIN_ECE_SCORE;
+
+  const includeInactive = url.searchParams.get("includeInactive") === "true";
+
+  const requestedLimit = Number(url.searchParams.get("limit") ?? 100);
+  const limit = Number.isFinite(requestedLimit) && requestedLimit > 0
+    ? Math.min(250, Math.floor(requestedLimit))
+    : 100;
+
+  const requestedOffset = Number(url.searchParams.get("offset") ?? 0);
+  const offset = Number.isFinite(requestedOffset) && requestedOffset > 0
+    ? Math.min(1000000, Math.floor(requestedOffset))
+    : 0;
+
+  const conditions = [
+    "is_visible = 1",
+    "ece_score >= ?"
+  ];
+
   const params = [minScore];
 
-  if (!includeInactive) sql += " AND active = 1";
+  if (!includeInactive) {
+    conditions.push("active = 1");
+  }
+
   if (query) {
-    // instr() avoids D1's 50-byte LIKE/GLOB pattern limit. The user query
-    // remains parameterized and is bounded above to 120 characters.
-    sql += " AND (instr(lower(company_name), lower(?)) > 0 OR instr(lower(title), lower(?)) > 0 OR instr(lower(locations_json), lower(?)) > 0)";
+    conditions.push(`(
+      instr(lower(company_name), lower(?)) > 0
+      OR instr(lower(title), lower(?)) > 0
+      OR instr(lower(locations_json), lower(?)) > 0
+    )`);
+
     params.push(query, query, query);
   }
-  sql += " ORDER BY ece_score DESC, date_posted DESC LIMIT ?";
-  params.push(limit);
 
-  const result = await env.DB.prepare(sql).bind(...params).all();
+  const whereClause = `WHERE ${conditions.join(" AND ")}`;
+
+  // Count all matching records, not just the current page.
+  const countResult = await env.DB.prepare(`
+    SELECT COUNT(*) AS total
+    FROM jobs
+    ${whereClause}
+  `).bind(...params).first();
+
+  // Retrieve only the requested page.
+  const result = await env.DB.prepare(`
+    SELECT
+      source,
+      external_id,
+      company_name,
+      title,
+      locations_json,
+      terms_json,
+      url,
+      date_posted,
+      date_updated,
+      active,
+      is_visible,
+      ece_score,
+      ece_tags_json,
+      first_seen_at,
+      last_seen_at
+    FROM jobs
+    ${whereClause}
+    ORDER BY ece_score DESC, date_posted DESC
+    LIMIT ? OFFSET ?
+  `).bind(...params, limit, offset).all();
+
   const jobs = (result.results || []).map((row) => ({
     source: row.source,
     id: row.external_id,
@@ -240,7 +294,14 @@ async function listJobs(request, env) {
     tags: safeParseJson(row.ece_tags_json),
     firstSeenAt: row.first_seen_at
   }));
-  return json({ count: jobs.length, jobs });
+
+  return json({
+    count: jobs.length,
+    total: Number(countResult?.total ?? 0),
+    limit,
+    offset,
+    jobs
+  });
 }
 
 
@@ -248,22 +309,30 @@ async function getStats(env) {
   const result = await env.DB.prepare(`
     SELECT
       COALESCE(SUM(CASE WHEN is_visible = 1 AND ece_score >= ${MIN_ECE_SCORE} THEN 1 ELSE 0 END), 0) AS total,
-      COALESCE(SUM(CASE WHEN active = 1 AND is_visible = 1 THEN 1 ELSE 0 END), 0) AS active_visible,
       COALESCE(SUM(CASE WHEN active = 1 AND is_visible = 1 AND ece_score >= ${MIN_ECE_SCORE} THEN 1 ELSE 0 END), 0) AS ece_matches,
       COALESCE(SUM(CASE WHEN active = 1 AND is_visible = 1 AND ece_score >= 36 THEN 1 ELSE 0 END), 0) AS strong_matches
     FROM jobs
   `).first();
 
   const sync = await env.DB.prepare(
-    "SELECT source_key, last_checked_at, last_success_at, items_seen FROM source_state ORDER BY source_key"
+    `SELECT source_key, last_checked_at, last_success_at, items_seen, active_visible
+     FROM source_state
+     ORDER BY source_key`
   ).all();
+
+  const sources = sync.results || [];
+
+  const activeVisible = sources.reduce((sum, source) => {
+    const count = Number(source.active_visible);
+    return sum + (Number.isFinite(count) ? count : 0);
+  }, 0);
 
   return json({
     total: result?.total ?? 0,
-    active_visible: result?.active_visible ?? 0,
+    active_visible: activeVisible,
     ece_matches: result?.ece_matches ?? 0,
     strong_matches: result?.strong_matches ?? 0,
-    sources: sync.results || []
+    sources
   });
 }
 
@@ -273,7 +342,11 @@ export default {
     const url = new URL(request.url);
 
     if (request.method === "GET" && url.pathname === "/health") {
-      return json({ ok: true, service: "ece-internship-radar", version: "0.2.0" });
+      return json({
+        ok: true,
+        service: "ece-internship-radar",
+        version: "0.3.0"
+      });
     }
 
     if (request.method === "GET" && url.pathname === "/api/jobs") {
@@ -292,29 +365,39 @@ export default {
       }
     }
 
-    if (request.method === "POST" && url.pathname === "/api/sync") {
+    // Protected staged-import endpoints.
+    if (url.pathname.startsWith("/api/import/")) {
       const token = request.headers.get("authorization") || "";
+
       if (!env.SYNC_SECRET || token !== `Bearer ${env.SYNC_SECRET}`) {
         return json({ error: "Unauthorized" }, 401);
       }
+
       try {
-        return json(await syncListings(env));
+        return await handleImportRequest(request, env, url.pathname);
       } catch (error) {
-        return json({ error: error.message || "Sync failed" }, 500);
+        console.error("Import request failed", error);
+        return json({ error: error.message || "Import failed" }, 500);
       }
     }
 
-    if (env.ASSETS) return env.ASSETS.fetch(request);
+    // Disable the old full-feed import.
+    if (request.method === "POST" && url.pathname === "/api/sync") {
+      return json({
+        error: "Legacy full-feed sync is disabled. Use the staged import pipeline."
+      }, 410);
+    }
+
+    if (env.ASSETS) {
+      return env.ASSETS.fetch(request);
+    }
+
     return json({ error: "Not found" }, 404);
   },
 
+  // The old Worker-based scheduled sync is intentionally disabled.
+  // GitHub Actions will handle feed processing and scheduled imports.
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(
-      syncListings(env).then((result) => {
-        console.log("Scheduled sync complete", result);
-      }).catch((error) => {
-        console.error("Scheduled sync failed", error);
-      })
-    );
+    console.log("Legacy scheduled sync is disabled.");
   }
 };

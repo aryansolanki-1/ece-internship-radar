@@ -3,145 +3,646 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Search and explore electrical, electronics, computer, hardware, embedded, power, and controls internships.">
   <title>ECE Internship Radar</title>
   <style>
-    :root { color-scheme: light dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; }
-    body { margin: 0; background: #0b1220; color: #e5edf8; }
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 36px 22px 60px; }
-    .eyebrow { color: #94a3b8; text-transform: uppercase; letter-spacing: .12em; font-size: 12px; font-weight: 700; }
-    h1 { margin: 8px 0; font-size: clamp(28px, 4vw, 42px); }
-    .sub { color: #a9b7ca; margin: 0 0 26px; }
-    .cards { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; margin: 24px 0; }
-    .card, .panel { background: #131e30; border: 1px solid #26364d; border-radius: 16px; }
-    .card { padding: 18px; }
-    .metric { font-size: 32px; font-weight: 750; margin-top: 6px; }
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0b1220;
+      color: #e5edf8;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background:
+        radial-gradient(ellipse at top left, rgba(36, 86, 166, .16), transparent 38rem),
+        #0b1220;
+      color: #e5edf8;
+    }
+
+    button, input, select { font: inherit; }
+
+    .wrap {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 38px 22px 64px;
+    }
+
+    .eyebrow {
+      color: #91a5c0;
+      text-transform: uppercase;
+      letter-spacing: .13em;
+      font-size: 11px;
+      font-weight: 750;
+    }
+
+    h1 {
+      margin: 9px 0 7px;
+      font-size: clamp(29px, 4vw, 42px);
+      line-height: 1.12;
+      letter-spacing: -.035em;
+    }
+
+    .sub {
+      max-width: 760px;
+      color: #a9b7ca;
+      margin: 0;
+      line-height: 1.6;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 13px;
+      margin: 27px 0 22px;
+    }
+
+    .card, .panel {
+      background: rgba(19, 30, 48, .94);
+      border: 1px solid #26364d;
+      border-radius: 15px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, .12);
+    }
+
+    .card { padding: 17px 18px; }
+
+    .metric {
+      margin-top: 7px;
+      font-size: clamp(27px, 3vw, 33px);
+      font-weight: 760;
+      letter-spacing: -.035em;
+      font-variant-numeric: tabular-nums;
+    }
+
     .muted { color: #9aabc1; font-size: 13px; }
-    .panel { padding: 18px; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
-    input, select, button { background: #0d1727; border: 1px solid #354762; color: #e5edf8; border-radius: 9px; padding: 10px 12px; font: inherit; }
-    input { flex: 1; min-width: 180px; }
-    button { cursor: pointer; background: #2456a6; border-color: #2456a6; font-weight: 650; }
-    button:disabled { opacity: .5; cursor: wait; }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; min-width: 760px; }
-    th, td { text-align: left; padding: 13px 10px; border-bottom: 1px solid #26364d; vertical-align: top; }
-    th { color: #9aabc1; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
-    td { font-size: 14px; }
-    a { color: #8ab4ff; text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .score { display: inline-block; min-width: 42px; text-align: center; border-radius: 99px; padding: 4px 8px; background: #163b31; color: #a7f3d0; font-weight: 700; }
-    .status { margin-top: 12px; min-height: 18px; color: #9aabc1; font-size: 13px; }
-    @media (max-width: 650px) { .cards { grid-template-columns: 1fr; } .wrap { padding: 24px 14px; } }
+
+    .panel { padding: 19px; }
+
+    .panel-heading {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -.015em;
+    }
+
+    .panel-hint {
+      margin: 4px 0 0;
+      color: #91a2b8;
+      font-size: 12px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    input, select, button {
+      min-height: 41px;
+      border: 1px solid #354762;
+      border-radius: 9px;
+      background: #0d1727;
+      color: #e5edf8;
+      padding: 9px 12px;
+    }
+
+    input {
+      flex: 1 1 280px;
+      min-width: 180px;
+    }
+
+    select { flex: 0 1 190px; }
+
+    input::placeholder { color: #70829b; }
+
+    input:focus, select:focus, button:focus-visible, a:focus-visible {
+      outline: 2px solid #76a9ff;
+      outline-offset: 2px;
+    }
+
+    button {
+      cursor: pointer;
+      background: #2456a6;
+      border-color: #3168bd;
+      font-weight: 650;
+      transition: background .15s ease, border-color .15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: #2d67c0;
+      border-color: #4a80d0;
+    }
+
+    button:disabled {
+      opacity: .46;
+      cursor: not-allowed;
+    }
+
+    .results-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin: 4px 0 10px;
+      color: #a9b7ca;
+      font-size: 13px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid #26364d;
+      border-radius: 11px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+    }
+
+    th, td {
+      padding: 12px 11px;
+      border-bottom: 1px solid #26364d;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #17253a;
+      color: #aabbd0;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .065em;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    td { font-size: 13px; line-height: 1.45; }
+
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: rgba(45, 74, 112, .18); }
+
+    a {
+      color: #91baff;
+      text-decoration: none;
+      font-weight: 620;
+    }
+
+    a:hover { color: #c2d9ff; text-decoration: underline; }
+
+    .score {
+      display: inline-block;
+      min-width: 40px;
+      padding: 4px 8px;
+      border-radius: 99px;
+      background: #163b31;
+      color: #a7f3d0;
+      font-size: 12px;
+      font-weight: 750;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .empty-cell {
+      padding: 28px 14px;
+      color: #9aabc1;
+      text-align: center;
+    }
+
+    .pagination {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      margin-top: 17px;
+    }
+
+    .page-button {
+      min-width: 38px;
+      min-height: 36px;
+      padding: 6px 10px;
+      background: #101c2e;
+      border-color: #31445f;
+      color: #c7d4e5;
+      font-size: 13px;
+    }
+
+    .page-button:hover:not(:disabled) { background: #1b2d46; }
+
+    .page-button.current {
+      background: #2456a6;
+      border-color: #4d83d2;
+      color: #fff;
+      cursor: default;
+    }
+
+    .page-button.direction { padding-inline: 13px; }
+
+    .ellipsis {
+      padding: 0 3px;
+      color: #8092aa;
+      user-select: none;
+    }
+
+    .status {
+      min-height: 19px;
+      margin-top: 12px;
+      color: #92a5bd;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    @media (max-width: 850px) {
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 600px) {
+      .wrap { padding: 26px 14px 42px; }
+      .cards { gap: 9px; }
+      .card { padding: 14px; }
+      .panel { padding: 14px; }
+      .panel-heading { align-items: flex-start; flex-direction: column; }
+      .toolbar > * { flex: 1 1 100%; }
+      .results-bar { align-items: flex-start; }
+      .pagination { gap: 4px; }
+      .page-button { min-width: 34px; padding-inline: 8px; }
+    }
   </style>
 </head>
 <body>
   <main class="wrap">
-    <div class="eyebrow">Internship search · early prototype</div>
-    <h1>ECE Internship Radar</h1>
-    <p class="sub">A starter dashboard for electrical, electronics, computer, hardware, embedded, power, and controls internships.</p>
+    <header>
+      <div class="eyebrow">Internship search · Summer 2027</div>
+      <h1>ECE Internship Radar</h1>
+      <p class="sub">
+        Discover electrical, electronics, computer, hardware, embedded, power,
+        controls, and related engineering internships.
+      </p>
+    </header>
 
     <section class="cards" aria-label="Job statistics">
-      <div class="card"><div class="muted">Indexed ECE candidates</div><div class="metric" id="total">—</div></div>
-      <div class="card"><div class="muted">Active listings</div><div class="metric" id="active">—</div></div>
-      <div class="card"><div class="muted">Strong ECE matches</div><div class="metric" id="strong">—</div></div>
+      <div class="card">
+        <div class="muted">Indexed ECE candidates</div>
+        <div class="metric" id="total">—</div>
+      </div>
+      <div class="card">
+        <div class="muted">Active source listings</div>
+        <div class="metric" id="active">—</div>
+      </div>
+      <div class="card">
+        <div class="muted">Active ECE matches</div>
+        <div class="metric" id="ece">—</div>
+      </div>
+      <div class="card">
+        <div class="muted">Strong ECE matches</div>
+        <div class="metric" id="strong">—</div>
+      </div>
     </section>
 
-    <section class="panel">
-      <div class="toolbar">
-        <input id="query" type="search" placeholder="Search title, company, or location">
-        <select id="minScore" aria-label="Minimum ECE match">
-          <option value="0">All scores</option>
-          <option value="18" selected>ECE matches</option>
-          <option value="36">Strong matches</option>
-          <option value="48">Very strong matches</option>
-        </select>
-        <button id="refresh">Refresh listings</button>
+    <section class="panel" aria-labelledby="listings-heading">
+      <div class="panel-heading">
+        <div>
+          <h2 id="listings-heading">Internship listings</h2>
+          <p class="panel-hint">Search by title, company, or location. Select a score threshold to narrow the results.</p>
+        </div>
       </div>
+
+      <div class="toolbar">
+        <input
+          id="query"
+          type="search"
+          placeholder="Search title, company, or location"
+          aria-label="Search internships"
+          autocomplete="off"
+        >
+        <select id="minScore" aria-label="Minimum ECE match score">
+          <option value="0">All scores</option>
+          <option value="18" selected>ECE matches (18+)</option>
+          <option value="36">Strong matches (36+)</option>
+          <option value="48">Very strong matches (48+)</option>
+        </select>
+        <button id="refresh" type="button">Refresh listings</button>
+      </div>
+
+      <div class="results-bar">
+        <span id="resultsSummary" aria-live="polite">Loading listings…</span>
+        <span id="pageSummary"></span>
+      </div>
+
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Position</th><th>Company</th><th>Location</th><th>Term</th><th>ECE score</th><th>Feed date</th></tr></thead>
-          <tbody id="jobs"><tr><td colspan="6" class="muted">Loading listings…</td></tr></tbody>
+          <thead>
+            <tr>
+              <th scope="col">Position</th>
+              <th scope="col">Company</th>
+              <th scope="col">Location</th>
+              <th scope="col">Term</th>
+              <th scope="col">ECE score</th>
+              <th scope="col">Feed date</th>
+            </tr>
+          </thead>
+          <tbody id="jobs">
+            <tr><td colspan="6" class="empty-cell">Loading listings…</td></tr>
+          </tbody>
         </table>
       </div>
-      <div class="status" id="status" role="status"></div>
+
+      <nav id="pagination" class="pagination" aria-label="Internship listing pages"></nav>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
     </section>
   </main>
+
   <script>
     const $ = (id) => document.getElementById(id);
-    const formatDate = (seconds) => seconds ? new Date(seconds * 1000).toLocaleDateString() : "—";
+    const PAGE_SIZE = 25;
 
-    async function loadStats() {
-      const response = await fetch("/api/stats");
-      if (!response.ok) throw new Error("Stats endpoint is not available yet.");
-      const stats = await response.json();
-      $("total").textContent = stats.total ?? 0;
-      $("active").textContent = stats.active_visible ?? 0;
-      $("strong").textContent = stats.strong_matches ?? 0;
+    let currentPage = 1;
+    let latestJobsRequest = 0;
+    let searchTimer = null;
+
+    function formatDate(seconds) {
+      if (seconds === null || seconds === undefined) return "—";
+      const date = new Date(Number(seconds) * 1000);
+      return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString();
     }
 
-    async function loadJobs() {
-      const query = encodeURIComponent($("query").value.trim());
-      const minScore = encodeURIComponent($("minScore").value);
-      const response = await fetch(`/api/jobs?q=${query}&minScore=${minScore}&limit=250`);
-      if (!response.ok) throw new Error("Jobs endpoint is not available yet.");
-      const data = await response.json();
+    function setTableMessage(message) {
       const body = $("jobs");
       body.replaceChildren();
 
-      if (!data.jobs?.length) {
-        const tr = document.createElement("tr");
-        const td = document.createElement("td");
-        td.colSpan = 6;
-        td.className = "muted";
-        td.textContent = "No matching ECE listings yet. Run the first sync or lower the match threshold.";
-        tr.append(td); body.append(tr);
+      const row = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 6;
+      cell.className = "empty-cell";
+      cell.textContent = message;
+      row.append(cell);
+      body.append(row);
+    }
+
+    async function loadStats() {
+      const response = await fetch("/api/stats", { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error(`Statistics request failed (${response.status}).`);
+      }
+
+      const stats = await response.json();
+      $("total").textContent = stats.total ?? 0;
+      $("active").textContent = stats.active_visible ?? 0;
+      $("ece").textContent = stats.ece_matches ?? 0;
+      $("strong").textContent = stats.strong_matches ?? 0;
+    }
+
+    function appendPageButton(label, page, options = {}) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `page-button${options.direction ? " direction" : ""}${options.current ? " current" : ""}`;
+      button.textContent = label;
+      button.disabled = Boolean(options.disabled || options.current);
+
+      if (options.current) {
+        button.setAttribute("aria-current", "page");
+        button.setAttribute("aria-label", `Page ${page}, current page`);
+      } else if (!options.direction) {
+        button.setAttribute("aria-label", `Go to page ${page}`);
+      }
+
+      if (!button.disabled) {
+        button.addEventListener("click", () => {
+          currentPage = page;
+          loadJobs().catch(handleJobsError);
+        });
+      }
+
+      $("pagination").append(button);
+    }
+
+    function appendEllipsis() {
+      const span = document.createElement("span");
+      span.className = "ellipsis";
+      span.textContent = "…";
+      span.setAttribute("aria-hidden", "true");
+      $("pagination").append(span);
+    }
+
+    function renderPagination(total) {
+      const nav = $("pagination");
+      nav.replaceChildren();
+
+      const pageCount = Math.ceil(total / PAGE_SIZE);
+      if (pageCount <= 1) return;
+
+      appendPageButton("Previous", currentPage - 1, {
+        disabled: currentPage === 1,
+        direction: true
+      });
+
+      let pages;
+      if (pageCount <= 7) {
+        pages = Array.from({ length: pageCount }, (_, index) => index + 1);
+      } else if (currentPage <= 4) {
+        pages = [1, 2, 3, 4, 5, "ellipsis", pageCount];
+      } else if (currentPage >= pageCount - 3) {
+        pages = [1, "ellipsis", pageCount - 4, pageCount - 3, pageCount - 2, pageCount - 1, pageCount];
+      } else {
+        pages = [1, "ellipsis", currentPage - 1, currentPage, currentPage + 1, "ellipsis", pageCount];
+      }
+
+      for (const page of pages) {
+        if (page === "ellipsis") {
+          appendEllipsis();
+        } else {
+          appendPageButton(String(page), page, { current: page === currentPage });
+        }
+      }
+
+      appendPageButton("Next", currentPage + 1, {
+        disabled: currentPage === pageCount,
+        direction: true
+      });
+    }
+
+    function renderJobs(jobs) {
+      const body = $("jobs");
+      body.replaceChildren();
+
+      for (const job of jobs) {
+        const row = document.createElement("tr");
+
+        const titleCell = document.createElement("td");
+        const titleText = String(job.title ?? "Untitled internship");
+        if (job.url) {
+          try {
+            const parsedUrl = new URL(job.url);
+            if (parsedUrl.protocol === "http:" || parsedUrl.protocol === "https:") {
+              const link = document.createElement("a");
+              link.textContent = titleText;
+              link.href = parsedUrl.href;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              titleCell.append(link);
+            } else {
+              titleCell.textContent = titleText;
+            }
+          } catch {
+            titleCell.textContent = titleText;
+          }
+        } else {
+          titleCell.textContent = titleText;
+        }
+
+        const companyCell = document.createElement("td");
+        companyCell.textContent = String(job.company ?? "Unknown company");
+
+        const locationCell = document.createElement("td");
+        locationCell.textContent = Array.isArray(job.locations) && job.locations.length
+          ? job.locations.join(", ")
+          : "Not specified";
+
+        const termCell = document.createElement("td");
+        termCell.textContent = Array.isArray(job.terms) && job.terms.length
+          ? job.terms.join(", ")
+          : "Not specified";
+
+        const scoreCell = document.createElement("td");
+        const score = document.createElement("span");
+        score.className = "score";
+        score.textContent = String(job.score ?? "—");
+        scoreCell.append(score);
+
+        const dateCell = document.createElement("td");
+        dateCell.textContent = formatDate(job.datePosted);
+
+        row.append(titleCell, companyCell, locationCell, termCell, scoreCell, dateCell);
+        body.append(row);
+      }
+    }
+
+    function handleJobsError(error) {
+      setTableMessage("Listings could not be loaded. Please try again.");
+      $("resultsSummary").textContent = "Unable to load internships";
+      $("pageSummary").textContent = "";
+      $("pagination").replaceChildren();
+      $("status").textContent = error?.message || "Unknown listings error.";
+    }
+
+    async function loadJobs() {
+      const requestId = ++latestJobsRequest;
+      const query = $("query").value.trim();
+      const minScore = $("minScore").value;
+      const offset = (currentPage - 1) * PAGE_SIZE;
+
+      const params = new URLSearchParams({
+        q: query,
+        minScore,
+        limit: String(PAGE_SIZE),
+        offset: String(offset)
+      });
+
+      $("resultsSummary").textContent = "Loading matching internships…";
+      $("status").textContent = "";
+
+      const response = await fetch(`/api/jobs?${params.toString()}`, {
+        cache: "no-store"
+      });
+
+      if (!response.ok) {
+        throw new Error(`Listings request failed (${response.status}).`);
+      }
+
+      const data = await response.json();
+      if (requestId !== latestJobsRequest) return;
+
+      if (!Array.isArray(data.jobs) || !Number.isFinite(Number(data.total))) {
+        throw new Error("The listings API returned an unexpected response.");
+      }
+
+      const total = Math.max(0, Number(data.total));
+      const pageCount = Math.ceil(total / PAGE_SIZE);
+
+      // If the underlying feed changed and the current page no longer exists,
+      // move to the last available page and request it.
+      if (pageCount > 0 && currentPage > pageCount) {
+        currentPage = pageCount;
+        return loadJobs();
+      }
+
+      if (total === 0) {
+        currentPage = 1;
+        setTableMessage("No internships match these filters. Try a different search or a lower score threshold.");
+        $("resultsSummary").textContent = "No matching internships";
+        $("pageSummary").textContent = "";
+        $("pagination").replaceChildren();
+        $("status").textContent = "Adjust your search or score filter to see more results.";
         return;
       }
 
-      for (const job of data.jobs) {
-        const tr = document.createElement("tr");
-        const title = document.createElement("td");
-        const link = document.createElement("a");
-        link.textContent = job.title;
-        try {
-          const parsedUrl = new URL(job.url);
-          if (parsedUrl.protocol === "http:" || parsedUrl.protocol === "https:") {
-            link.href = parsedUrl.href;
-            link.target = "_blank";
-            link.rel = "noopener noreferrer";
-          } else {
-            link.removeAttribute("href");
-          }
-        } catch {
-          link.removeAttribute("href");
-        }
-        title.append(link);
-        const company = document.createElement("td"); company.textContent = job.company;
-        const location = document.createElement("td"); location.textContent = (job.locations || []).join(", ") || "Not specified";
-        const term = document.createElement("td"); term.textContent = (job.terms || []).join(", ") || "Not specified";
-        const scoreCell = document.createElement("td");
-        const score = document.createElement("span"); score.className = "score"; score.textContent = job.score;
-        scoreCell.append(score);
-        const posted = document.createElement("td"); posted.textContent = formatDate(job.datePosted);
-        tr.append(title, company, location, term, scoreCell, posted);
-        body.append(tr);
-      }
-      $("status").textContent = `Showing ${data.jobs.length} matching listings.`;
+      renderJobs(data.jobs);
+      renderPagination(total);
+
+      const firstResult = offset + 1;
+      const lastResult = offset + data.jobs.length;
+      $("resultsSummary").textContent =
+        `Showing ${firstResult.toLocaleString()}–${lastResult.toLocaleString()} of ${total.toLocaleString()} matching internships`;
+      $("pageSummary").textContent =
+        `Page ${currentPage} of ${pageCount}`;
     }
 
     async function refresh() {
-      $("status").textContent = "Loading…";
-      try { await Promise.all([loadStats(), loadJobs()]); }
-      catch (error) { $("status").textContent = error.message; }
+      const button = $("refresh");
+      button.disabled = true;
+      button.textContent = "Refreshing…";
+
+      const [statsResult, jobsResult] = await Promise.allSettled([
+        loadStats(),
+        loadJobs()
+      ]);
+
+      if (jobsResult.status === "rejected") {
+        handleJobsError(jobsResult.reason);
+      } else if (statsResult.status === "rejected") {
+        $("status").textContent = "Listings loaded, but the statistics could not be refreshed.";
+      } else {
+        $("status").textContent = "Listings and statistics are up to date.";
+      }
+
+      button.disabled = false;
+      button.textContent = "Refresh listings";
     }
 
     $("refresh").addEventListener("click", refresh);
-    $("minScore").addEventListener("change", loadJobs);
-    let searchTimer;
-    $("query").addEventListener("input", () => {
-      clearTimeout(searchTimer);
-      searchTimer = setTimeout(loadJobs, 250);
+
+    $("minScore").addEventListener("change", () => {
+      currentPage = 1;
+      loadJobs().catch(handleJobsError);
     });
+
+    $("query").addEventListener("input", () => {
+      currentPage = 1;
+      latestJobsRequest += 1;
+      $("resultsSummary").textContent = "Updating search…";
+      window.clearTimeout(searchTimer);
+      searchTimer = window.setTimeout(() => {
+        loadJobs().catch(handleJobsError);
+      }, 250);
+    });
+
     refresh();
   </script>
 </body>
